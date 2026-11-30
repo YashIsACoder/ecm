@@ -12,8 +12,11 @@ Config vehicle_config(std::string_view name) {
         return config;
     }
     if (name == "sr7") {
+        // UNSW PV seminar (11 April 2025), slides 35–36: A ≈ 2.1 m²,
+        // Cd = 0.095, Crr ≈ 0.004, and 500 kg vehicle mass.
+        // apps/route-lab/docs/sunswift-profiles.md records sources and assumptions.
         config.vehicle = {
-            .rho = 1.18, .Cd = 0.095, .A = 1.4, .m = 660.0, .g = 9.80665, .Crr = 0.005, .rw = 0.27, .X = 150.0,
+            .rho = 1.18, .Cd = 0.095, .A = 2.1, .m = 660.0, .g = 9.80665, .Crr = 0.004, .rw = 0.27, .X = 150.0,
         };
         config.drivetrain = {0.91, 0.60, 2500.0};
         config.array = {4.8, 0.22, 0.92};
@@ -21,6 +24,7 @@ Config vehicle_config(std::string_view name) {
         config.capacity_wh = bwsc_2025_cruiser_max_wh;
         config.start_soc = 1.0;
         config.energy_rules = EnergyRules::bwsc_2025_cruiser;
+        config.energy_model = route_energy_model("cycle");
         return config;
     }
     if (name == "sr8") {

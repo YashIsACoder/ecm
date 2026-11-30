@@ -19,6 +19,18 @@ wheels, plus DC traction, auxiliaries and energy recovered by regeneration.
 The reported DC traction already subtracts the recovered energy. A custom
 adapter can omit the component breakdown.
 
+Cycle, mapped and gust adapters also return `RouteEnergy::storage_steps` in
+driving order. Ramps are subdivided into intervals of at most one second;
+constant-speed cruise needs one interval because its inputs and DC power are
+constant. Their sums define the reported leg totals. The lab clips the battery
+and checks depletion after each interval, preserving energy spilled at full
+charge and reserve dips before later regeneration. Within the interval where
+depletion occurs, it interpolates consumed time, distance and energy linearly.
+This bounds time resolution on ramps to one second; it is not a battery
+electrochemical model. A custom adapter can supply these intervals, or omit
+them to request the original constant-mean-power approximation. The lab
+rejects intervals whose duration, distance or energy disagree with leg totals.
+
 ```cpp
 #include <ecm_cont/route_energy.hpp>
 

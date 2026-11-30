@@ -79,7 +79,10 @@ report.
 - Add a vehicle scenario in `src/lab/scenario.cpp` and document which inputs are measured, published or assumed.
 - Add a policy in `src/lab/race.cpp`. Keep the CSV policy names and the analysis reader in sync.
 
-Battery charge and depletion currently use a leg-average power estimate.
+Cycle backends provide chronological battery intervals: at most one second
+on acceleration and braking ramps, and one interval for constant-power cruise.
+The lab applies capacity, spill, depletion and minimum charge in that order.
+Segment and custom backends without intervals retain the leg-average approximation.
 Tests cover route parsing, the common estimator contract, energy conservation,
 closed-form integration, bindings and an end-to-end experiment. Fit and
 validate vehicle and motor parameters against measured data before using

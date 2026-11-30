@@ -82,7 +82,7 @@ python3 apps/route-lab/serve.py build/bin/solar-race \
   --export-demo apps/route-lab/web/demo.json
 build/bin/solar-race --forecast-report --seed 2025 > apps/route-lab/web/forecast-demo.json
 build/bin/solar-race --atlas-report --trials 256 --trace-trial 7 --seed 2025 \
-  --model mapped --weather posterior --rain-multiplier 1 > apps/route-lab/web/atlas-demo.json
+  --model cycle --weather posterior --rain-multiplier 1 > apps/route-lab/web/atlas-demo.json
 ```
 
 See [Cruiser fleet and solar lighting](docs/cruiser-atlas.md) for the native

@@ -40,7 +40,7 @@ def main() -> None:
                 assert asset.read(4) == b"RIFF"
             with urlopen(url + "/atlas-demo.json", timeout=5) as response:
                 roster = json.load(response)
-                assert roster["model"] == "mapped" and roster["weather"] == "posterior"
+                assert roster["model"] == "cycle" and roster["weather"] == "posterior"
                 assert [team["id"] for team in roster["teams"]] == ["sunswift", "vtc", "solaride", "onda", "apollo"]
                 assert all(team["legs"] and team["pace_ceiling_kmh"] > 0 for team in roster["teams"])
                 ephemeris = roster["solar"]

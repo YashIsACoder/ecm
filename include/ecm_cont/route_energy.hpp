@@ -22,6 +22,10 @@ struct RouteEnergy {
     double demand_wh;  // Signed DC traction plus auxiliaries.
     double solar_wh;
     std::optional<ecm::EnergyBreakdown> components = std::nullopt;
+    // Chronological DC-energy intervals for capacity, reserve and depletion.
+    // Cycle adapters resolve ramps in <= 1 s steps; steady cruise is one step.
+    // Empty means the caller must assume constant mean power over the leg.
+    std::vector<DriveCycleEnergy> storage_steps = {};
 
     [[nodiscard]] double net_wh() const noexcept { return demand_wh - solar_wh; }
 };

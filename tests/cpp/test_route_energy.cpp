@@ -71,6 +71,28 @@ int main() {
     }
     near(ecm_cont::drive_cycle(vehicle, trapezoid, drivetrain).distance_m, 1000, "ramps and cruise cover exact distance");
 
+    const auto chronological = ecm_cont::cycle_route_energy(long_leg, vehicle, drivetrain, array, {1, 2});
+    double seconds = 0.0, distance = 0.0, demand = 0.0, solar = 0.0;
+    for (const auto& step : chronological.storage_steps) {
+        seconds += step.seconds;
+        distance += step.distance_m;
+        demand += step.traction_wh + step.auxiliary_wh;
+        solar += step.solar_wh;
+        if (std::abs(step.kinetic_wh) > 1e-10 && step.seconds > 1.0 + 1e-12) {
+            throw std::runtime_error("ramp storage intervals must be at most one second");
+        }
+    }
+    near(seconds, chronological.seconds, "storage samples cover the full duration");
+    near(distance, 1000, "storage samples preserve distance");
+    near(demand, chronological.demand_wh, "storage samples conserve DC demand");
+    near(solar, chronological.solar_wh, "storage samples conserve solar energy");
+    if (chronological.storage_steps.front().kinetic_wh <= 0.0 ||
+        chronological.storage_steps.back().kinetic_wh >= 0.0) {
+        throw std::runtime_error("storage profile must preserve launch-before-braking order");
+    }
+    const auto integrated = ecm_cont::drive_cycle(vehicle, trapezoid, drivetrain, array);
+    near(chronological.net_wh(), integrated.net_dc_wh(), "storage subdivision preserves analytic drive-cycle energy");
+
     try {
         (void)ecm_cont::route_speed_profile({{100, 20, 0, 20, 0, 0}, 0}, {1, 1});
         throw std::runtime_error("impossible boundary speeds accepted");

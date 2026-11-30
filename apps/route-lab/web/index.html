@@ -78,8 +78,8 @@
               <legend>Experiment</legend>
               <label for="fleet-model">ECM variant</label>
               <select id="fleet-model" name="model">
-                <option value="segment">Segment</option><option value="cycle">Drive cycle</option>
-                <option value="mapped" selected>Mapped cycle</option><option value="gust">Gust-aware cycle</option>
+                <option value="segment">Segment</option><option value="cycle" selected>Drive cycle</option>
+                <option value="mapped">Mapped cycle · illustrative map</option><option value="gust">Gust-aware cycle · illustrative map</option>
               </select>
               <label for="fleet-seed">Seed</label>
               <input id="fleet-seed" name="seed" type="text" inputmode="numeric" pattern="[0-9]{1,20}" value="2025" required>
@@ -109,8 +109,8 @@
             <legend>Custom Cruiser specifications</legend>
             <div class="fleet-specs-grid">
               <div><label for="fleet-mass">Mass <span>kg</span></label><input id="fleet-mass" name="mass_kg" type="number" min="120" max="2000" step="any" value="660" required></div>
-              <div><label for="fleet-drag">Drag area <span>m²</span></label><input id="fleet-drag" name="drag_area_m2" type="number" min=".03" max="1.5" step="any" value=".133" required></div>
-              <div><label for="fleet-rolling">Rolling coefficient</label><input id="fleet-rolling" name="rolling_coefficient" type="number" min=".001" max=".03" step="any" value=".005" required></div>
+              <div><label for="fleet-drag">Drag area <span>m²</span></label><input id="fleet-drag" name="drag_area_m2" type="number" min=".03" max="1.5" step="any" value=".1995" required></div>
+              <div><label for="fleet-rolling">Rolling coefficient</label><input id="fleet-rolling" name="rolling_coefficient" type="number" min=".001" max=".03" step="any" value=".004" required></div>
               <div><label for="fleet-aux">Auxiliary load <span>W</span></label><input id="fleet-aux" name="auxiliary_w" type="number" min="0" max="1500" step="any" value="150" required></div>
               <div><label for="fleet-pace">Pace ceiling <span>km/h</span></label><input id="fleet-pace" name="custom_pace_kmh" type="number" min="20" max="130" step="any" value="92" required></div>
               <div><label for="fleet-array">Array area <span>m²</span></label><input id="fleet-array" name="array_m2" type="number" min="0" max="30" step="any" value="4.8" required></div>

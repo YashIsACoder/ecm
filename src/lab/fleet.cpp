@@ -31,7 +31,7 @@ std::vector<Leg> bwsc_2025_cruiser_route() {
 
 std::vector<CruiserProfile> bwsc_2025_cruiser_profiles() {
     auto sunswift = vehicle_config("sr7");
-    sunswift.energy_model = route_energy_model("mapped");
+    sunswift.energy_model = route_energy_model("cycle");
     sunswift.race_schedule = true;
     sunswift.stage_timing = StageTiming::bwsc_2025;
     sunswift.strategy.reserve_strategy = ReserveStrategy::energy_envelope;

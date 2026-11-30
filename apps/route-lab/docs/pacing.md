@@ -34,9 +34,10 @@ A target can exceed usable capacity. The trace exposes that infeasibility.
 
 At departure, the controller uses the available state of charge, sampled
 conditions on that leg, and actual entry speed. It chooses the fastest of
-the evenly spaced candidates whose capacity-clamped arrival charge meets
-A[i]. If none qualifies, it picks the candidate with the smallest net
-draw. This search evaluates grid candidates directly because regeneration,
+the evenly spaced candidates whose chronologically evaluated arrival charge
+meets A[i], without depleting or dipping below the reporting reserve during
+the current leg. If none qualifies, it picks the candidate leaving the most
+stored energy, preferring a completion over a depleted candidate. This search evaluates grid candidates directly because regeneration,
 auxiliary draw and solar exposure can make net draw non-monotonic in speed.
 
 The controller shares an immutable O(L) envelope across the experiment.
@@ -50,20 +51,22 @@ confidence guarantees under real weather.
 
 ## Example comparison
 
-The native release executable ran 500 paired draws of the synthetic
-SR7 Cruiser scenario. Both runs used the same seed, motor map, 65–92 km/h
+After the road-load and chronological storage corrections, the native Release
+executable (Apple Clang 17) ran 500 paired draws of the synthetic SR7 Cruiser
+scenario. This comparison deliberately retains the illustrative mapped backend
+as a sensitivity case; the SR7 default is the fixed-efficiency cycle. Both runs used the same seed, motor map, 65–92 km/h
 bounds, 55 MJ pack and 15% charge target. The table shows the Reserve-first
 row when configured to use tiers or the envelope.
 
 | Rain exposure | Pacing rule | Finishes | Below 15% | Median external charge |
 | --- | --- | ---: | ---: | ---: |
-| 0 | Tiers | 442/500 | 313/500 | 48.59 kWh |
-| 0 | Envelope | 499/500 | 132/500 | 49.62 kWh |
-| 1 | Tiers | 441/500 | 313/500 | 48.52 kWh |
-| 1 | Envelope | 499/500 | 132/500 | 49.62 kWh |
+| 0 | Tiers | 198/500 | 477/500 | 35.67 kWh |
+| 0 | Envelope | 484/500 | 258/500 | 55.42 kWh |
+| 1 | Tiers | 197/500 | 477/500 | 35.67 kWh |
+| 1 | Envelope | 484/500 | 259/500 | 55.44 kWh |
 
-At the August prior, the finish-rate difference is 11.6 percentage points
-with a 95% paired interval of 8.9 to 14.7 points. The comparison uses
+At the August prior, the finish-rate difference is 57.4 percentage points
+with a 95% paired interval of 52.9 to 61.6 points. The comparison uses
 synthetic weather and a fixed stage itinerary. Each external energy
 median includes unfinished trials.
 

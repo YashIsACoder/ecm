@@ -10,8 +10,45 @@
 namespace ecm_cont {
 namespace {
 
-RouteEnergy route_energy(const DriveCycleEnergy& energy) {
-    return {energy.seconds, energy.traction_wh + energy.auxiliary_wh, energy.solar_wh, energy.breakdown()};
+template <class Evaluate>
+RouteEnergy chronological_energy(std::span<const SpeedInterval> profile, const Evaluate& evaluate) {
+    RouteEnergy result{0.0, 0.0, 0.0, ecm::EnergyBreakdown{}};
+    for (const auto& interval : profile) {
+        const double panels = interval.initial_speed_mps == interval.final_speed_mps
+            ? 1.0 : std::ceil(interval.seconds);
+        if (panels > 1'000'000.0) {
+            throw std::invalid_argument("route ramp requests more than one million storage steps");
+        }
+        const auto count = static_cast<std::size_t>(panels);
+        for (std::size_t i = 0; i < count; ++i) {
+            auto step = interval;
+            step.seconds /= count;
+            step.initial_speed_mps = std::lerp(interval.initial_speed_mps, interval.final_speed_mps,
+                                              static_cast<double>(i) / count);
+            step.final_speed_mps = std::lerp(interval.initial_speed_mps, interval.final_speed_mps,
+                                            static_cast<double>(i + 1) / count);
+            const auto energy = evaluate(step);
+            result.seconds += energy.seconds;
+            result.demand_wh += energy.traction_wh + energy.auxiliary_wh;
+            result.solar_wh += energy.solar_wh;
+            auto& parts = *result.components;
+            parts.drag_wh += energy.drag_wh;
+            parts.rolling_wh += energy.rolling_wh;
+            parts.climb_wh += energy.climb_wh;
+            parts.kinetic_wh += energy.kinetic_wh;
+            parts.traction_wh += energy.traction_wh;
+            parts.auxiliary_wh += energy.auxiliary_wh;
+            parts.recovered_wh += energy.recovered_wh;
+            result.storage_steps.push_back(energy);
+        }
+    }
+    const auto& parts = *result.components;
+    for (const double value : {result.seconds, result.demand_wh, result.solar_wh, parts.drag_wh,
+                              parts.rolling_wh, parts.climb_wh, parts.kinetic_wh, parts.traction_wh,
+                              parts.auxiliary_wh, parts.recovered_wh}) {
+        if (!std::isfinite(value)) throw std::overflow_error("route energy totals exceed numeric range");
+    }
+    return result;
 }
 
 }  // namespace
@@ -99,14 +136,18 @@ RouteEnergy segment_route_energy(const RouteInput& input, const ecm::VehiclePara
 RouteEnergy cycle_route_energy(const RouteInput& input, const ecm::VehicleParams& vehicle,
                                 const ecm::Drivetrain& drivetrain, const ecm::SolarArray& array, RampRates rates) {
     const auto profile = route_speed_profile(input, rates);
-    return route_energy(drive_cycle(vehicle, profile, drivetrain, array));
+    return chronological_energy(profile, [&](const SpeedInterval& step) {
+        return drive_cycle(vehicle, std::span{&step, 1}, drivetrain, array);
+    });
 }
 
 RouteEnergy mapped_route_energy(const RouteInput& input, const ecm::VehicleParams& vehicle,
                                  const ecm::Drivetrain& drivetrain, const ecm::SolarArray& array,
                                  const ecm::EfficiencyMap& map, RampRates rates, double max_speed_step_mps) {
     const auto profile = route_speed_profile(input, rates);
-    return route_energy(drive_cycle_mapped(vehicle, profile, drivetrain, map, max_speed_step_mps, array));
+    return chronological_energy(profile, [&](const SpeedInterval& step) {
+        return drive_cycle_mapped(vehicle, std::span{&step, 1}, drivetrain, map, max_speed_step_mps, array);
+    });
 }
 
 RouteEnergy gust_route_energy(const RouteInput& input, const ecm::VehicleParams& vehicle,
@@ -117,26 +158,28 @@ RouteEnergy gust_route_energy(const RouteInput& input, const ecm::VehicleParams&
         throw std::invalid_argument("gust standard deviation must be nonnegative and finite");
     }
 
-    auto profile = route_speed_profile(input, rates);
-    const auto evaluate = [&] {
-        return drive_cycle_mapped(vehicle, profile, drivetrain, map, max_speed_step_mps, array);
-    };
-    auto result = evaluate();
-    if (gust_sd_mps == 0.0) return route_energy(result);
-
-    // Three-point Gauss–Hermite rule scaled for a standard normal.
-    const double offset = std::sqrt(3.0) * gust_sd_mps;
-    for (auto& interval : profile) interval.headwind_mps = input.road.headwind_mps - offset;
-    const auto low = evaluate();
-    for (auto& interval : profile) interval.headwind_mps = input.road.headwind_mps + offset;
-    const auto high = evaluate();
-    const auto average = [](double lo, double mean, double hi) {
-        return lo / 6.0 + mean * (2.0 / 3.0) + hi / 6.0;
-    };
-    result.drag_wh = average(low.drag_wh, result.drag_wh, high.drag_wh);
-    result.traction_wh = average(low.traction_wh, result.traction_wh, high.traction_wh);
-    result.recovered_wh = average(low.recovered_wh, result.recovered_wh, high.recovered_wh);
-    return route_energy(result);
+    const auto profile = route_speed_profile(input, rates);
+    return chronological_energy(profile, [&](SpeedInterval step) {
+        const auto evaluate = [&] {
+            return drive_cycle_mapped(vehicle, std::span{&step, 1}, drivetrain, map, max_speed_step_mps, array);
+        };
+        auto result = evaluate();
+        if (gust_sd_mps == 0.0) return result;
+        // Apply drivetrain losses and regeneration caps before averaging.
+        const double offset = std::sqrt(3.0) * gust_sd_mps;
+        step.headwind_mps = input.road.headwind_mps - offset;
+        const auto low = evaluate();
+        step.headwind_mps = input.road.headwind_mps + offset;
+        const auto high = evaluate();
+        const auto average = [](double lo, double mean, double hi) {
+            return lo / 6.0 + mean * (2.0 / 3.0) + hi / 6.0;
+        };
+        result.drag_wh = average(low.drag_wh, result.drag_wh, high.drag_wh);
+        result.wheel_wh = average(low.wheel_wh, result.wheel_wh, high.wheel_wh);
+        result.traction_wh = average(low.traction_wh, result.traction_wh, high.traction_wh);
+        result.recovered_wh = average(low.recovered_wh, result.recovered_wh, high.recovered_wh);
+        return result;
+    });
 }
 
 }  // namespace ecm_cont

@@ -34,6 +34,11 @@ and models external charging overnight. SR8 is a provisional
 battery-and-solar scenario.
 [SR7 and SR8 inputs and results](apps/route-lab/docs/sunswift-profiles.md)
 
+SR7 defaults to the fixed-efficiency drive cycle, with chronological battery
+updates for acceleration, cruise and braking. [Physics validation and limits](docs/sr7-validation.md)
+distinguishes analytic correctness from measured vehicle accuracy. Mapped and
+gust modes retain an illustrative motor map for sensitivity experiments.
+
 ## Use the library
 
 - **C++** exports `ECM::ecm` for the core, `ECM::ecm_cont` for drive cycles, and `ECM::lab` for routes, weather, strategy and experiments. [C++ integration and examples](docs/library-guide.md) · [BWSC simulation walkthrough](docs/bwsc-simulation.md)

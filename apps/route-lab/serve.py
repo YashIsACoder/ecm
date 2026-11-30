@@ -59,7 +59,7 @@ ASSETS = {
 }
 MAX_TRIALS = 3000
 CRUISER_MAX_KWH = (55_000_000.0 / 3600.0) / 1000.0
-DEMO = {"route": "outback", "vehicle": "sr7", "model": "mapped", "trials": 500,
+DEMO = {"route": "outback", "vehicle": "sr7", "model": "cycle", "trials": 500,
         "seed": "2025", "trace_trial": 7, "pack_kwh": None, "weather": "posterior",
         "reserve_strategy": "envelope", "reserve_target_pct": 15, "reserve_slow_kmh": 65, "rain_multiplier": 1}
 

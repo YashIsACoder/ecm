@@ -1,4 +1,5 @@
 #include "race_plan.hpp"
+#include "storage.hpp"
 
 #include "ecm/bwsc.hpp"
 
@@ -14,7 +15,7 @@ constexpr double nominal_overnight_hours = 15.0;  // 17:00 to 08:00.
 
 struct PacedLeg {
     double speed_kmh;
-    ecm_cont::RouteEnergy energy;
+    detail::StorageUse storage;
 };
 
 ecm_cont::RouteEnergy leg_energy(const Config& config, const Leg& leg, const Weather& weather,
@@ -29,6 +30,28 @@ ecm_cont::RouteEnergy leg_energy(const Config& config, const Leg& leg, const Wea
     if (!std::isfinite(energy.seconds) || energy.seconds <= 0.0 || !std::isfinite(energy.net_wh()) ||
         !std::isfinite(energy.solar_wh) || energy.solar_wh < 0.0) {
         throw std::runtime_error("ECM returned invalid route energy for " + leg.destination);
+    }
+    if (!energy.storage_steps.empty()) {
+        double seconds = 0.0, distance = 0.0, demand = 0.0, solar = 0.0;
+        for (const auto& step : energy.storage_steps) {
+            if (!std::isfinite(step.seconds) || step.seconds <= 0.0 ||
+                !std::isfinite(step.distance_m) || step.distance_m < 0.0 ||
+                !std::isfinite(step.traction_wh + step.auxiliary_wh) ||
+                !std::isfinite(step.solar_wh) || step.solar_wh < 0.0) {
+                throw std::runtime_error("ECM returned invalid storage step for " + leg.destination);
+            }
+            seconds += step.seconds;
+            distance += step.distance_m;
+            demand += step.traction_wh + step.auxiliary_wh;
+            solar += step.solar_wh;
+        }
+        const auto agrees = [](double sum, double total) {
+            return std::isfinite(sum) && std::abs(sum - total) <= 1e-8 * std::max(1.0, std::abs(total));
+        };
+        if (!agrees(seconds, energy.seconds) || !agrees(distance, input.road.distance_m) ||
+            !agrees(demand, energy.demand_wh) || !agrees(solar, energy.solar_wh)) {
+            throw std::runtime_error("ECM storage steps disagree with route totals for " + leg.destination);
+        }
     }
     return energy;
 }
@@ -87,9 +110,15 @@ PacedLeg pace_leg(const Config& config, const Leg& leg, const Weather& weather,
                   std::optional<double> arrival_target) {
     const auto evaluate = [&](double target_kmh) {
         const double speed = std::min(target_kmh, pace_cap);
-        return PacedLeg{speed, leg_energy(config, leg, weather, entry_kmh, speed, end_of_day)};
+        auto energy = leg_energy(config, leg, weather, entry_kmh, speed, end_of_day);
+        auto storage = detail::use_storage(energy, leg.distance_km * 1000.0, stored_wh, config.capacity_wh);
+        return PacedLeg{speed, std::move(storage)};
     };
     const auto& strategy = config.strategy;
+    const auto feasible = [&](const PacedLeg& candidate, double target) {
+        return !candidate.storage.depleted && candidate.storage.stored_wh >= target &&
+               candidate.storage.min_wh >= config.capacity_wh * config.reserve_soc;
+    };
     switch (policy) {
     case Policy::steady:
         return evaluate(strategy.steady_kmh);
@@ -100,23 +129,25 @@ PacedLeg pace_leg(const Config& config, const Leg& leg, const Weather& weather,
             const auto speeds = pace_grid(strategy, pace_cap);
             auto best = evaluate(speeds.high);
             if (speeds.high == speeds.low ||
-                std::min(config.capacity_wh, stored_wh - best.energy.net_wh()) >= *arrival_target) return best;
+                feasible(best, *arrival_target)) return best;
             for (std::size_t i = 1; i < speeds.count; ++i) {
                 const auto candidate = evaluate(speeds[i]);
-                if (std::min(config.capacity_wh, stored_wh - candidate.energy.net_wh()) >= *arrival_target) {
+                if (feasible(candidate, *arrival_target)) {
                     return candidate;
                 }
-                if (candidate.energy.net_wh() < best.energy.net_wh()) best = candidate;
+                if (candidate.storage.stored_wh > best.storage.stored_wh ||
+                    (best.storage.depleted && !candidate.storage.depleted)) best = candidate;
             }
             return best;
         }
 
         const double target_wh = config.capacity_wh * std::max(config.reserve_soc, strategy.reserve_target_soc);
         const auto fast = evaluate(strategy.reserve_fast_kmh);
-        if (fast.speed_kmh <= strategy.reserve_slow_kmh || stored_wh - fast.energy.net_wh() >= target_wh) return fast;
+        if (fast.speed_kmh <= strategy.reserve_slow_kmh ||
+            feasible(fast, target_wh)) return fast;
         if (fast.speed_kmh > strategy.reserve_medium_kmh) {
             const auto medium = evaluate(strategy.reserve_medium_kmh);
-            if (stored_wh - medium.energy.net_wh() >= target_wh) return medium;
+            if (feasible(medium, target_wh)) return medium;
         }
         return evaluate(strategy.reserve_slow_kmh);
     }
@@ -321,13 +352,11 @@ Result detail::simulate_prepared(std::span<const Leg> route, std::span<const Wea
         const auto target = policy == Policy::reserve_first && !arrival_targets.empty()
             ? std::optional{arrival_targets[index]} : std::nullopt;
         const double pace_cap = wet_pace_cap(leg, conditions);
-        const auto [speed, energy] =
+        const auto [speed, usage] =
             pace_leg(config, leg, conditions, policy, stored_wh, entry_kmh, stop_at_end, pace_cap, target);
-        const bool depleted = energy.net_wh() > stored_wh;
-        // With constant average net draw within a leg, range until depletion is linear.
-        const double portion = depleted ? stored_wh / energy.net_wh() : 1.0;
-        result.distance_km += leg.distance_km * portion;
-        const double driving = energy.seconds * portion / 3600.0;
+        const bool depleted = usage.depleted;
+        result.distance_km += usage.distance_m / 1000.0;
+        const double driving = usage.used.seconds / 3600.0;
         result.drive_hours += driving;
         const double race_arrive = race_depart + driving;
         const double control = hold && !depleted ? leg.control_minutes / 60.0 : 0.0;
@@ -344,23 +373,18 @@ Result detail::simulate_prepared(std::span<const Leg> route, std::span<const Wea
         result.stage_penalty_hours += penalty;
         result.race_hours = race_after_control + off_duty;
         previous_overnight_hours = off_duty;
-        result.demand_wh += energy.demand_wh * portion;
-        result.solar_wh += energy.solar_wh * portion;
-        store(-energy.net_wh() * portion);
+        result.demand_wh += usage.used.demand_wh;
+        result.solar_wh += usage.used.solar_wh;
+        result.spilled_wh += usage.spilled_wh;
+        stored_wh = usage.stored_wh;
+        min_wh = std::min(min_wh, usage.min_wh);
         if (trace) {
-            auto components = energy.components;
-            if (components) {
-                auto& parts = *components;
-                parts = {parts.drag_wh * portion, parts.rolling_wh * portion, parts.climb_wh * portion,
-                         parts.kinetic_wh * portion, parts.traction_wh * portion, parts.auxiliary_wh * portion,
-                         parts.recovered_wh * portion};
-            }
             trace({index, conditions, result.distance_km, speed, stored_wh / config.capacity_wh,
-                   energy.solar_wh * portion, energy.demand_wh * portion, parked_wh, depleted,
+                   usage.used.solar_wh, usage.used.demand_wh, parked_wh, depleted,
                    result.drive_hours, depart_wh / config.capacity_wh, result.spilled_wh - spilled_before,
-                   leg.clear_sky_w_m2 * conditions.solar_factor, components,
+                   leg.clear_sky_w_m2 * conditions.solar_factor, usage.used.components,
                    race_depart, race_arrive, control, off_duty,
-                   portion > 0.0 ? leg.distance_km / (energy.seconds / 3600.0) : 0.0,
+                   driving > 0.0 ? usage.distance_m / 1000.0 / driving : 0.0,
                    target ? std::optional{*target / config.capacity_wh} : std::nullopt, pace_cap, penalty, external_wh});
         }
         if (depleted) {

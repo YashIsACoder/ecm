@@ -20,9 +20,9 @@ The storage balance is
 end = initial + solar generated + external overnight charge - net DC demand - spill
 ```
 
-The implementation stores solar generation and net DC demand separately. Net demand can be negative during regeneration. Any surplus over pack capacity is recorded as spill. When net draw exceeds available charge, the car stops partway through the leg under a constant-average-draw assumption. Reaching the finish at exactly zero charge counts as a completion and breaches reserve.
+The implementation stores solar generation and net DC demand separately. Net demand can be negative during regeneration. Any surplus over pack capacity is recorded as spill. When net draw exceeds available charge, the car stops in the first interval where it runs out. Later sunlight or braking cannot rescue that stop. Reaching the finish at exactly zero charge counts as a completion and breaches reserve.
 
-Battery charge and depletion are evaluated with mean net power within each leg, including when a cycle backend resolves shorter ramps for energy estimation. Driving hours omit breaks and parked charging. The scheduled clock adds
+Cycle backends update battery charge in chronological intervals, with at most one second per acceleration or braking interval and one interval for constant-power cruise. Spill and minimum charge are recorded within the leg. Depletion is interpolated within its interval. The segment backend and custom estimators without storage intervals retain the leg-average approximation. SR7 defaults to the fixed-efficiency cycle backend; the motor map used by mapped and gust modes is illustrative, not calibrated to SR7 measurements. Driving hours omit breaks and parked charging. The scheduled clock adds
 control holds and schedules the next day from 08:00 or the most recent release,
 whichever is later. Control holds add no energy. The model credits aggregate
 parked solar and any external energy on the next departure. The replay shows

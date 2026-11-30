@@ -26,7 +26,7 @@ Use `ECM::ecm` for the segment API alone.
 ```cpp
 #include <ecm_cont/route_energy.hpp>
 
-const ecm::VehicleParams car{.Cd = 0.095, .A = 1.4, .m = 500, .X = 150};
+const ecm::VehicleParams car{.Cd = 0.095, .A = 2.1, .m = 500, .Crr = 0.004, .X = 150};
 const ecm_cont::RouteInput leg{{4000, 20, 0, 0, 0.015, 4}, 720};
 const auto result = ecm_cont::cycle_route_energy(
     leg, car, {0.91, 0.60, 2500}, {4.8, 0.22, 0.92});

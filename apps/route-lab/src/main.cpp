@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
         std::optional<std::filesystem::path> route_path;
         ecm::lab::Experiment experiment;
         std::string_view vehicle = "reference";
-        std::string_view model = "segment";
+        std::string_view model;
         std::optional<double> capacity, array_area, cell_efficiency, system_efficiency, parked_exposure;
         std::optional<double> overnight_charge_power;
         double gust_sd_mps = 2.0;
@@ -214,6 +214,7 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("unknown option " + std::string(option));
             }
         }
+        if (model.empty()) model = vehicle == "sr7" || describe_atlas ? "cycle" : "segment";
         if (describe_forecast) {
             forecast_report(experiment.seed);
             return 0;

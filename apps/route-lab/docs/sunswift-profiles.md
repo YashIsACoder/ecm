@@ -3,8 +3,8 @@
 | Input | SR7 · 2025 Cruiser | SR8 · provisional |
 | --- | ---: | ---: |
 | Effective driving mass | 660 kg | 850 kg |
-| Drag coefficient / frontal area | 0.095 / 1.40 m² | 0.18 / 1.55 m² |
-| Rolling coefficient / effective wheel radius | 0.005 / 0.27 m | 0.007 / 0.31 m |
+| Drag coefficient / frontal area | 0.095 / ~2.10 m² | 0.18 / 1.55 m² |
+| Rolling coefficient / effective wheel radius | ~0.004 / 0.27 m | 0.007 / 0.31 m |
 | Auxiliary draw | 150 W | 250 W |
 | Default battery capacity | 55 MJ (about 15.28 kWh) | 45 kWh |
 | Initial charge | 100% | 95% |
@@ -14,11 +14,15 @@
 | PV area / efficiency / system factor | 4.8 m² / 0.22 / 0.92 | 4.5 m² / 0.23 / 0.92 |
 
 The SR7 driving mass treats UNSW's published 500 kg as the vehicle mass and
-adds two 80 kg ballasted occupants. The drag coefficient is published.
-A UNSW-hosted technical presentation describes an SR7 solar array
-with 4.8 m² of modules at roughly 22% efficiency. Frontal area, tyres,
-auxiliary draw, the motor map and battery-side charger power are scenario
-assumptions.
+adds two 80 kg ballasted occupants. The UNSW-hosted technical presentation (slides 35–36) gives an approximate
+2.1 m² frontal area, 0.095 drag coefficient and 0.004 rolling coefficient,
+and describes 4.8 m² of PV modules at roughly 22% efficiency. These are
+published reference inputs rather than measured telemetry for the loaded
+2025 race configuration. The wheel radius, auxiliary draw, fixed drivetrain
+efficiencies and battery-side charger power remain scenario assumptions.
+SR7 defaults to the fixed-efficiency drive cycle. Mapped and gust modes use
+an explicitly illustrative motor map; they are sensitivity cases, not a
+calibrated SR7 powertrain.
 [UNSW SR7 race profile](https://www.unsw.edu.au/newsroom/news/2025/08/Sunswift-Bridgestone-World-Solar-Challenge-2025) ·
 [UNSW-hosted PV seminar](https://www2.pv.unsw.edu.au/videos/John-Rodriguez-11April2025/slides/John-Rodriguez-The-Realities-of-Vehicle-Integrated-PV.pdf)
 
@@ -37,17 +41,18 @@ battery and solar only. [UNSW Sunswift project](https://www.unsw.edu.au/challeng
 ## Physics check
 
 At 82 km/h on a flat road without headwind or solar, the SR7 fixed-efficiency
-inputs imply 2.41 kWh per 100 km of DC demand. This comes from wheel work
+inputs imply 2.84 kWh per 100 km of DC demand. This comes from wheel work
 against aerodynamic drag and rolling resistance, divided by motoring
 efficiency, plus 150 W of auxiliaries over the drive time. The gust-aware
 mode integrates wind load around the forecast headwind.
 [Route estimator equations](../../../docs/route-models.md)
 
-The recorded draw illustrates the daily energy budget. On Day 4 Steady
-reaches the overnight stop with 1.6% charge. Push depletes on the same stage.
-Reserve-first reaches that overnight stop with 11.1%. These are outputs of
-the synthetic itinerary and the published-input scenario. Matching observed
-race traces requires usable pack, vehicle load and weather telemetry.
+Battery updates follow each cycle's acceleration, cruise and braking order.
+Capacity spill, empty-pack stops and the minimum charge are evaluated within
+the leg. A net-positive-energy leg can still be impossible if the pack runs
+out before its later regeneration. See the [physics validation](../../../docs/sr7-validation.md)
+for analytic cases and remaining limits. Matching observed race traces still
+requires measured usable pack, road load, drivetrain and weather inputs.
 
 ## Model sensitivity
 
@@ -57,10 +62,12 @@ finish counts from the recorded lab configuration.
 
 | Estimator | Steady | Push | Reserve-first |
 | --- | ---: | ---: | ---: |
-| Segment | 464 | 261 | 499 |
-| Cycle | 462 | 255 | 499 |
-| Mapped | 471 | 265 | 499 |
-| Gust-aware | 471 | 263 | 499 |
+| Segment | 197 | 30 | 482 |
+| Cycle | 194 | 29 | 483 |
+| Mapped | 220 | 34 | 484 |
+| Gust-aware | 210 | 30 | 485 |
 
-The output moves with the modelling assumptions, particularly for the Push
-policy near the daily energy limit. [Reproduction commands](../README.md)
+These are synthetic-scenario outputs after the SR7 road-load and chronological
+storage corrections, reproduced with Apple Clang 17. They are not measured
+SR7 finish probabilities. The larger reference frontal area increases drag;
+parameters were not tuned to maximise completion rates. [Reproduction commands](../README.md)
