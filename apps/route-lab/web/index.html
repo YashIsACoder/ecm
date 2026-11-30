@@ -3,71 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Darwin–Adelaide Route Atlas · SolarRoute Studio</title>
+  <title>Darwin to Adelaide · SolarRoute Studio</title>
   <link rel="stylesheet" href="./atlas.css">
   <link rel="stylesheet" href="./lab.css">
   <script src="./atlas.mjs" type="module"></script>
 </head>
-<body>
+<body class="route-page">
   <header class="atlas-header">
-    <a class="atlas-brand" href="./">SolarRoute Studio</a>
+    <a class="atlas-brand" href="./"><svg class="route-mark" viewBox="0 0 32 20" aria-hidden="true"><path d="m3 15 8-8 10 2 8-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="15" r="2.5" fill="currentColor"/><circle cx="29" cy="3" r="3" fill="currentColor"/></svg><span>SolarRoute Studio</span></a>
     <nav aria-label="Pages">
-      <a href="./" aria-current="page">Route Atlas</a>
-      <a href="./race.html">Live Race</a>
-      <a href="./teams.html">Teams</a>
-      <a href="./data.html">Data</a>
+      <a href="./" aria-current="page">Route replay</a>
+      <a href="./race.html">2025 results</a>
+      <a href="./teams.html">Vehicles</a>
+      <a href="./data.html">Run data</a>
       <a href="./about.html">About</a>
     </nav>
-    <output class="atlas-clock" aria-label="Race time"><span class="atlas-timezone">Australian Central Time </span><abbr title="Australian Central Standard Time">ACST</abbr> <span id="clock-text"></span></output>
   </header>
   <main class="atlas-content">
+    <div class="route-heading">
+      <div><h1>Darwin to Adelaide</h1><p>2025 Cruiser scenario <span aria-hidden="true">·</span> <span id="route-distance">3,021.5 km</span> <span aria-hidden="true">·</span> <span id="route-stops">9</span> controls</p></div>
+      <div class="route-clock"><span>Race time</span><output id="clock-text" class="atlas-clock" aria-label="Race time"></output></div>
+      <a class="embed-open" href="./index.html" target="_blank" rel="noopener">Open full screen <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M6 3H2v11h11v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+    </div>
     <div class="atlas-sheet">
+      <figure class="atlas-figure">
+        <canvas id="atlas-map" role="img" aria-label="Route from Darwin to Adelaide with the simulated Cruiser fleet. Select a car in the fleet table to inspect it."></canvas>
+        <div id="map-scale" class="atlas-scale" aria-hidden="true"></div>
+        <figcaption><output id="sun-angle" class="sr-only" aria-label="Solar position"></output><div class="map-actions"><button id="map-overview" type="button" aria-pressed="true">Overview</button><button id="map-camera" type="button" aria-pressed="false">Follow car</button></div></figcaption>
+      </figure>
       <aside class="atlas-sidebar">
-        <p class="atlas-overline">Australian Solar Racing</p>
-        <h1>Darwin –<br>Adelaide<br>Route Atlas</h1>
-        <p class="atlas-subtitle">Central Australian expedition<br>Solar-car endurance race</p>
-        <dl class="route-facts">
-          <div><dt>Route</dt><dd>Darwin → Adelaide</dd></div>
-          <div><dt>Distance</dt><dd id="route-distance">—</dd></div>
-          <div><dt>Control stops</dt><dd id="route-stops">—</dd></div>
-          <div><dt>Terrain</dt><dd>Tropical · Desert · Arid</dd></div>
-          <div><dt>Class</dt><dd>2025 Cruiser scenario</dd></div>
-        </dl>
         <section class="atlas-rank" aria-labelledby="rank-heading">
-          <h2 id="rank-heading">Race standing</h2>
+          <h2 id="rank-heading">Fleet</h2><p class="rail-hint">Select a car to inspect.</p>
           <div class="atlas-table-wrap">
             <table aria-label="Simulated Cruiser race standings">
-              <thead><tr><th scope="col">#</th><th scope="col">Car / team</th><th scope="col">Dist.<br>(km)</th><th scope="col">Speed<br>(km/h)</th><th scope="col">Solar<br>(kW)</th><th scope="col">SoC<br>(%)</th></tr></thead>
+              <thead><tr><th scope="col" hidden>#</th><th scope="col">Car</th><th scope="col"><span class="wide-heading">Distance <small>km</small></span><span class="compact-heading">km</span></th><th scope="col" class="speed-column">Speed <small>km/h</small></th><th scope="col" hidden>Solar kW</th><th scope="col"><span class="wide-heading">Battery <small>%</small></span><span class="compact-heading">%</span></th></tr></thead>
               <tbody id="standings"></tbody>
             </table>
           </div>
-          <p id="atlas-status" class="atlas-note" role="status">Loading the reference simulation…</p>
-          <p id="atlas-focus" class="atlas-note"></p>
+          <p id="atlas-focus" class="sr-only"></p>
         </section>
-        <div class="atlas-bottom">
-          <div id="map-scale" class="atlas-scale" aria-hidden="true"></div>
-          <a id="configure-fleet" href="#fleet-config">Configure fleet</a>
-          <a href="./configure.html">Single-car strategy lab</a>
-        </div>
+        <section class="vehicle-detail" aria-labelledby="selected-car">
+          <h2 id="selected-car">Sunswift 7</h2><p id="selected-team">Sunswift Racing</p>
+          <dl class="vehicle-readings">
+            <div><dt>Battery</dt><dd id="selected-battery">—</dd></div>
+            <div><dt>Solar</dt><dd id="selected-solar">—</dd></div>
+            <div><dt>Pace</dt><dd id="selected-pace">—</dd></div>
+            <div class="conditions-reading"><dt>Conditions</dt><dd id="selected-weather">—</dd></div>
+          </dl>
+        </section>
+        <div class="atlas-bottom"><a id="configure-fleet" href="#fleet-config">Configure fleet</a><a href="./configure.html">Compare strategies</a></div>
       </aside>
-      <figure class="atlas-figure">
-        <canvas id="atlas-map" role="img" aria-label="Relief map of Australia, showing the simulated Cruiser fleet. Their positions and leg conditions appear in the standings."></canvas>
-        <figcaption><output id="sun-angle" aria-label="Solar position"></output><button id="map-camera" type="button" aria-pressed="false">Follow car</button></figcaption>
-      </figure>
     </div>
+    <div class="mobile-selection"><label for="mobile-car">Car</label><select id="mobile-car" aria-label="Selected car"></select><span>Battery <b id="mobile-battery">—</b></span></div>
     <section id="atlas-playback" class="atlas-replay" aria-label="Race playback">
-      <div class="atlas-controls">
-        <button id="atlas-play" class="atlas-play" type="button" aria-label="Play race" disabled><span aria-hidden="true"></span></button>
-        <label class="sr-only" for="atlas-rate">Playback speed</label>
-        <select id="atlas-rate"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
-      </div>
-      <div class="atlas-seek">
-        <label class="sr-only" for="atlas-time">Elapsed race time</label>
-        <input id="atlas-time" class="atlas-range" type="range" min="0" max="1" value="0" step="any" disabled>
-        <ol id="atlas-stops" class="atlas-stops" aria-label="Jump to a control stop"></ol>
-      </div>
+      <div class="atlas-controls"><button id="atlas-play" class="atlas-play" type="button" aria-label="Play race" disabled><span aria-hidden="true"></span><b class="play-label">Play</b></button><label class="sr-only" for="atlas-rate">Playback speed</label><select id="atlas-rate"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+      <div class="atlas-seek"><label class="sr-only" for="atlas-time">Elapsed race time</label><input id="atlas-time" class="atlas-range" type="range" min="0" max="1" value="0" step="any" disabled></div>
       <output id="atlas-duration" for="atlas-time"></output>
+      <ol id="atlas-stops" class="atlas-stops" aria-label="Jump to a control stop"></ol>
     </section>
+    <footer class="route-footer"><p id="atlas-status" role="status">Loading the reference simulation…</p><span><a href="#fleet-config">Fleet setup</a><a href="#fleet-comparison">Comparison</a></span></footer>
     <div class="atlas-article atlas-fleet-tools">
       <details id="fleet-config" class="diagnostics">
         <summary>Configure fleet simulation</summary>
@@ -102,7 +96,7 @@
             <fieldset class="setup-card">
               <legend>Comparison car</legend>
               <label class="fleet-toggle"><input id="fleet-add-car" type="checkbox"> Add a custom Cruiser</label>
-              <p class="field-note">The five 2025 presets are included in every run. See <a href="./teams.html">Teams</a> for their model inputs.</p>
+              <p class="field-note">The five 2025 presets are included in every run. See <a href="./teams.html">Vehicles</a> for their model inputs.</p>
             </fieldset>
           </div>
           <fieldset id="fleet-car" class="setup-card" disabled hidden>

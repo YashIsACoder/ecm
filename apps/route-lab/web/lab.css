@@ -30,12 +30,12 @@ input::placeholder { color: var(--muted); }
   min-width: 0;
   padding: .38rem .42rem;
   border: 1px solid var(--rule);
-  border-radius: 0;
+  border-radius: 4px;
   background: var(--field);
   color: var(--ink);
 }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-fieldset label { display: block; margin-bottom: .22rem; font-size: .91rem; font-weight: 700; }
+fieldset label { display: block; margin-bottom: .22rem; font-size: .91rem; font-weight: 600; }
 fieldset label span { color: var(--muted); margin-left: .18rem; font-weight: 400; }
 fieldset input, fieldset select { width: 100%; min-height: 2.45rem; margin-bottom: .65rem; font-size: .91rem; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
@@ -45,14 +45,14 @@ fieldset input, fieldset select { width: 100%; min-height: 2.45rem; margin-botto
 .file-label { display: inline-block; cursor: pointer; }
 .setup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2.2rem); }
 .setup-card { border-top: 1px solid var(--rule); padding-block: .55rem .3rem; }
-.setup-card legend { padding: 0 .5rem 0 0; font-size: 1.13rem; font-weight: 700; }
+.setup-card legend { padding: 0 .5rem 0 0; font-size: 1.13rem; font-weight: 600; }
 .setup-card .field-note { margin: -.2rem 0 .7rem; }
 .setup-submit { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .7rem; border-top: 1px solid var(--rule); margin-top: .9rem; padding-top: .8rem; }
 .setup-submit #run { min-width: 10rem; }
 .setup-submit #run span { margin-left: .6rem; }
 #run, .download, .feature-switch button, .history-switch button {
   border: 1px solid var(--rule);
-  border-radius: 0;
+  border-radius: 4px;
   background: transparent;
   padding: .38rem .6rem;
   color: var(--ink);
@@ -79,7 +79,7 @@ fieldset input, fieldset select { width: 100%; min-height: 2.45rem; margin-botto
 .chart-section canvas, #battery, #chain-trace { display: block; width: 100%; height: clamp(13rem, 29vw, 19rem); }
 .comparison { color: var(--muted); font-size: .87rem; }
 .diagnostics, .atlas-trace { border-top: 1px solid var(--rule); padding-block: .7rem; margin-top: .95rem; }
-:is(.diagnostics, .atlas-trace) summary { cursor: pointer; font-weight: 700; }
+:is(.diagnostics, .atlas-trace) summary { cursor: pointer; font-weight: 600; }
 :is(.history-switch, .feature-switch) { display: flex; flex-wrap: wrap; gap: .28rem; }
 :is(.history-scrub, .chain-scrub) {
   display: grid;
@@ -90,7 +90,7 @@ fieldset input, fieldset select { width: 100%; min-height: 2.45rem; margin-botto
 }
 :is(.history-scrub, .chain-scrub) input { width: 100%; min-width: 0; margin: 0; }
 .history-scrub output, .history-values, .chain-scrub output { color: var(--muted); font: .73rem var(--mono); }
-.chain-chart { margin-block: .55rem; background: #ab9c6c15; border-block: 1px solid var(--rule); }
+.chain-chart { margin-block: .55rem; background: #f4f6f8; border-block: 1px solid var(--rule); }
 .method-panel .section-head { margin-bottom: .45rem; }
 .method-panel p:not(.readout) { max-width: 69ch; margin-bottom: .55rem; line-height: 1.55; }
 .chain-stats, .posterior-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; margin-top: .7rem; }

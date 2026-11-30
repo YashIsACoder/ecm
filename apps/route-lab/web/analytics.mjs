@@ -129,7 +129,7 @@ function drawChart() {
   const maxDistance = current.distances_km.at(-1);
   const x = (distance) => left + (right - left) * distance / maxDistance;
   const y = (share) => bottom - (bottom - top) * share;
-  ctx.font = "12px Georgia, serif";
+  ctx.font = "12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.fillStyle = color("--muted");
   ctx.strokeStyle = color("--rule");
   ctx.textBaseline = "middle";

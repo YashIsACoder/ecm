@@ -73,6 +73,9 @@ See the [forecast model](docs/forecast.md) for MCMC and rain, and the
 Copy the contents of [`web/`](web/) into a static site directory. The index
 loads the native five-car fleet report and local terrain sprite, without a
 backend or a map token. The historical checkpoint replay is also static.
+Use `index.html?embed=1` for the compact portfolio view. It keeps car selection,
+map follow and playback controls while leaving navigation and setup in the
+full-screen app. On phones, car selection moves to a native select below the map.
 Link to `experiment.html?replay=1` for the recorded
 Sunswift pacing comparison. New strategy experiments use the local lab.
 To regenerate the recorded data after rebuilding, run

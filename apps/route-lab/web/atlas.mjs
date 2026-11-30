@@ -13,6 +13,9 @@ const status = $("atlas-status");
 const camera = $("map-camera");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const query = new URLSearchParams(location.search);
+const embedded = query.get("embed") === "1";
+document.documentElement.dataset.embed = String(embedded);
+if (embedded) document.querySelector(".atlas-brand").href = "./index.html?embed=1";
 const number = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
 const distanceNumber = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 1 });
 const form = $("fleet-form");
@@ -38,14 +41,15 @@ function setText(node, text) {
 
 function formatTime(hour) {
   const { day, clock } = raceClock(hour);
-  const seconds = String(Math.floor((hour % 1) * 3600 + 1e-6) % 60).padStart(2, "0");
-  return { day, time: `${clock}:${seconds}` };
+  return { day, time: clock };
 }
 
 function makeRows(teams) {
   for (const team of teams) {
     const row = document.createElement("tr");
     for (let column = 0; column < 6; column += 1) row.insertCell();
+    row.cells[0].hidden = row.cells[4].hidden = true;
+    row.cells[3].className = "speed-column";
     const car = document.createElement("button");
     car.type = "button";
     car.className = "car-select";
@@ -64,13 +68,15 @@ function makeRows(teams) {
 function updateScale(pxPerKm) {
   if (pxPerKm <= 0) return;
   const scale = $("map-scale");
-  const maxWidth = Math.min(300, scale.parentElement.clientWidth * .8);
+  const maxWidth = Math.min(220, scale.parentElement.clientWidth * .30);
   const km = [1000, 500, 200, 100, 50].find((value) => value * pxPerKm <= maxWidth) ?? 20;
   const width = Math.round(km * pxPerKm);
-  if (km !== scaleDistance) {
+  const ticks = width < 120 ? [0, 1] : width < 160 ? [0, .5, 1] : [0, .25, .5, .75, 1];
+  if (km !== scaleDistance || scale.children.length !== ticks.length) {
     scaleDistance = km;
-    scale.replaceChildren(...[0, .25, .5, .75, 1].map((part) => {
+    scale.replaceChildren(...ticks.map((part) => {
       const label = document.createElement("span");
+      label.style.left = `${part * 100}%`;
       label.textContent = number.format(km * part) + (part === 1 ? " km" : "");
       return label;
     }));
@@ -106,9 +112,8 @@ function render() {
   if (!report) return;
   const hour = Number(slider.value);
   const { day, time } = formatTime(hour);
-  setText($("clock-text"), `${time} · Race day ${day}`);
-  const end = formatTime(report.horizon_hours);
-  setText($("atlas-duration"), `D${day} ${time} / D${end.day} ${end.time}`);
+  setText($("clock-text"), `Day ${day} / ${time} ACST`);
+  setText($("atlas-duration"), `Day ${day} · ${time}`);
   slider.style.setProperty("--progress", `${hour / report.horizon_hours * 100}%`);
   slider.setAttribute("aria-valuetext", `Race day ${day}, ${time} ACST`);
 
@@ -116,10 +121,21 @@ function render() {
   const active = racers.find(({ id }) => id === selected);
   const { event, phase } = active.state;
   const phaseText = {
-    drive: skyCondition(event), control: "REST", overnight: active.state.externalChargeWh > 0 ? "Overnight top-up" : "Parked",
+    drive: skyCondition(event), control: "Control stop", overnight: active.state.externalChargeWh > 0 ? "Overnight top-up" : "Parked",
     finish: "Finished", depleted: "Battery depleted",
   }[phase];
   setText($("atlas-focus"), `${report.teams[active.index].car} · ${phaseText}`);
+  const team = report.teams[active.index];
+  const legHours = event.race_arrive_hours - event.race_depart_hours;
+  const solarKw = phase === "drive" && legHours > 0 ? event.solar_wh / legHours / 1000 : 0;
+  setText($("selected-car"), team.car);
+  setText($("selected-team"), team.team);
+  setText($("selected-battery"), `${active.state.soc.toFixed(0)}%`);
+  setText($("selected-solar"), `${solarKw.toFixed(2)} kW`);
+  setText($("selected-pace"), `${replaySpeed(active.state).toFixed(1)} km/h`);
+  setText($("selected-weather"), phaseText);
+  $("mobile-car").value = selected;
+  setText($("mobile-battery"), `${active.state.soc.toFixed(0)}%`);
   updateStandings(racers);
   const sun = sunAt(report.solar, hour, geographicPosition(kilometres, active.state.distance));
   setText($("sun-angle"), `Sun ${sun.elevation.toFixed(1)}° · AZ ${Math.round(sun.azimuth) % 360}°`);
@@ -144,6 +160,7 @@ function pause() {
   frame = undefined;
   play.classList.remove("is-playing");
   play.setAttribute("aria-label", "Play race");
+  setText(play.querySelector(".play-label"), "Play");
 }
 
 function toggle() {
@@ -160,6 +177,7 @@ function toggle() {
   let previous = start;
   play.classList.add("is-playing");
   play.setAttribute("aria-label", "Pause race");
+  setText(play.querySelector(".play-label"), "Pause");
   const advance = (now) => {
     const to = Math.min(end, offset + (now - start) * end / duration);
     motion += Math.min(50, Math.max(0, now - previous)) / 1000;
@@ -213,6 +231,12 @@ function showFleet(fleet, startHour, description) {
   $("route-stops").textContent = String(stops.length - 2);
   status.textContent = `${description} · draw ${fleet.draw} · seed ${fleet.seed}`;
   makeRows(fleet.teams);
+  $("mobile-car").replaceChildren(...fleet.teams.map((team) => {
+    const option = document.createElement("option");
+    option.value = team.id;
+    option.textContent = team.car;
+    return option;
+  }));
   makeStops();
   fillFleetComparison($("current-fleet-results"), $("current-fleet-run"), fleet);
   $("fleet-download").disabled = false;
@@ -230,7 +254,7 @@ async function start() {
   }
   const [fleet, image] = await Promise.all([loadFleet(), loadTerrain()]);
   terrain = image;
-  showFleet(fleet, 54, "Reference simulation");
+  showFleet(fleet, 54, "Recorded simulation");
 }
 
 function requestSettings() {
@@ -271,7 +295,9 @@ form.addEventListener("submit", async (event) => {
     runButton.disabled = false;
   }
 });
-$("configure-fleet").addEventListener("click", () => { $("fleet-config").open = true; });
+for (const link of document.querySelectorAll('[href="#fleet-config"], [href="#fleet-comparison"]')) {
+  link.addEventListener("click", () => { $(link.hash.slice(1)).open = true; });
+}
 if (location.hash === "#fleet-config") $("fleet-config").open = true;
 $("fleet-add-car").addEventListener("change", (event) => {
   custom.disabled = custom.hidden = !event.target.checked;
@@ -300,9 +326,15 @@ rate.addEventListener("change", () => {
 camera.addEventListener("click", () => {
   const next = camera.getAttribute("aria-pressed") !== "true";
   camera.setAttribute("aria-pressed", String(next));
-  camera.textContent = next ? "Overview" : "Follow car";
+  $("map-overview").setAttribute("aria-pressed", String(!next));
   render();
 });
+$("map-overview").addEventListener("click", () => {
+  camera.setAttribute("aria-pressed", "false");
+  $("map-overview").setAttribute("aria-pressed", "true");
+  render();
+});
+$("mobile-car").addEventListener("change", (event) => { selected = event.target.value; render(); });
 reducedMotion.addEventListener("change", render);
 new ResizeObserver(render).observe(canvas);
 start().catch((error) => { status.textContent = error.message; }).finally(() => { runButton.disabled = false; });

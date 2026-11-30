@@ -254,12 +254,12 @@ export function drawWeather(ctx, centre, weather, dark, seconds) {
 
 const atlasPalettes = {
   day: {
-    water: "#e5e9de", landNorth: "#eddfb7", landSouth: "#dfd7ba", coast: "#7b8b75",
-    grid: "#4c695522", place: "#354437", halo: "#eee7cc", route: "#915139", travelled: "#a4422c",
+    water: "#dceaf0", landNorth: "#e3eadd", landSouth: "#ececdf", coast: "#84989a",
+    grid: "#536e7e19", place: "#536c76", halo: "#f6f8f0", route: "#a47960", travelled: "#c36b3c",
   },
   night: {
-    water: "#273c3a", landNorth: "#475244", landSouth: "#394b43", coast: "#839b7b",
-    grid: "#dfe2b221", place: "#f1e9ca", halo: "#31443e", route: "#bd9c7d", travelled: "#ffc69c",
+    water: "#243b48", landNorth: "#475b5b", landSouth: "#394e55", coast: "#9aafb8",
+    grid: "#dfe8ee21", place: "#edf4f7", halo: "#33474f", route: "#b99a80", travelled: "#f3af79",
   },
 };
 
@@ -344,7 +344,7 @@ function drawAtlas(ctx, width, height, project, geographic, palette, overview) {
   if (!overview || width < 620) return;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "italic 11px Georgia, serif";
+  ctx.font = "11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.fillStyle = palette.place;
   ctx.globalAlpha = .7;
   ctx.fillText("Timor Sea", ...project([123, -12.5]));
@@ -407,7 +407,7 @@ export function drawRouteMap(canvas, trace, positions, selected, { lighting, mot
     ctx.lineWidth = 1.25;
     ctx.stroke();
   }
-  ctx.font = "600 12px Georgia, serif";
+  ctx.font = "600 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.textBaseline = "middle";
   const labels = camera === "follow"
     ? [...new Set([...route.labels, active.event.leg + 1])].sort((a, b) => a - b)
