@@ -18,7 +18,7 @@ def main() -> None:
             assert url.startswith("http://127.0.0.1:")
             with urlopen(url, timeout=5) as page:
                 atlas = page.read().decode()
-                assert "SolarRoute Studio" in atlas and 'id="standings"' in atlas
+                assert "Solar race simulator" in atlas and 'id="standings"' in atlas
                 assert all(link in atlas for link in ("./race.html", "./teams.html", "./data.html", "./about.html"))
                 assert 'id="fleet-form"' in atlas
             with urlopen(url + "/race.html", timeout=5) as page:
@@ -32,7 +32,7 @@ def main() -> None:
                 assert sum(row["status"] == "Finished" for row in archive["events"]) == 3
             with urlopen(url + "/experiment.html", timeout=5) as page:
                 dashboard = page.read().decode()
-                assert "SolarRoute Studio" in dashboard and "Experiment setup" in dashboard
+                assert "Solar race simulator" in dashboard and "Experiment setup" in dashboard
                 assert 'class="atlas-sheet experiment-sheet"' in dashboard and 'id="route-map"' in dashboard
                 assert "./analytics.html" in dashboard and 'id="reach"' not in dashboard
             with urlopen(url + "/atlas-relief.webp", timeout=5) as asset:
